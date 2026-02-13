@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>BBZUKIS GAME</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <style>
+        body { 
+            background-color: #ffe4e1; 
+            font-family: 'Press Start 2P', 'Courier New', cursive; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            margin: 0; 
+            color: #ff0000; 
+            text-align: center; 
+            overflow: hidden; 
+        }
+        #game-container { 
+            background-color: white; 
+            padding: 25px; 
+            border: 6px solid #ff0080; 
+            border-radius: 20px; 
+            max-width: 450px; 
+            position: relative; 
+            z-index: 10;
+            box-shadow: 8px 8px 0px #ff0080;
+        }
+        h1 { font-size: 14px; margin-bottom: 15px; }
+        p { font-size: 8px; line-height: 1.6; }
+        .btn { 
+            background-color: #ff0000; color: white; border: none; padding: 12px 15px; 
+            margin: 10px; font-family: inherit; font-size: 9px; cursor: pointer; 
+            border-radius: 5px; box-shadow: 4px 4px 0px #800000;
+        }
+        .btn:active { transform: translate(3px, 3px); box-shadow: 0px 0px 0px; }
+        .hidden { display: none !important; }
+        .floating { position: absolute; z-index: -1; pointer-events: none; bottom: -100px; animation: floatUp 4s linear forwards; }
+        @keyframes floatUp { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; } }
+        img.nuestra-foto { max-width: 170px; border: 4px solid #ff0080; border-radius: 10px; margin: 10px; }
+        #msg { min-height: 45px; color: #ff0080; font-size: 8px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <audio id="musica" src="https://mp3.downloadyt.com/wp-content/uploads/2025/04/Rauw%20Alejandro%20-%20Carita%20Linda.mp3" loop></audio>
+    
+    <audio id="audio-error" src="https://www.myinstants.com/media/sounds/mario-bros-die.mp3"></audio>
+    
+    <audio id="audio-victoria" src="https://www.myinstants.com/media/sounds/super-mario-bros-level-complete.mp3"></audio>
+
+    <div id="game-container">
+        <div id="p-inicio">
+            <h1>BIENVENIDA A BBZUKIS GAME</h1>
+            <p>SERÁ UN JUEGO BREVE PERO NO PUEDES ERRAR EN NINGUNA PREGUNTA ;)</p>
+            <p style="font-size: 8px; color: #ff0080;">SPOILER: EL PREMIO SOY YO</p>
+            <img src="https://i.ibb.co/VWjJ7skr/nuestra-foto-jpg.jpg" class="nuestra-foto">
+            <br>
+            <button class="btn" onclick="iniciar()">INICIAR JUEGO</button>
+        </div>
+
+        <div id="p-juego" class="hidden">
+            <h2 id="lvl-txt" style="font-size: 11px; color: #ff0080;"></h2>
+            <p id="q-txt" style="margin: 15px 0;"></p>
+            <img id="q-img" class="hidden nuestra-foto">
+            <div id="opciones"></div>
+            <p id="msg"></p>
+        </div>
+
+        <div id="p-final" class="hidden">
+            <h1>GRACIAS POR DECIR QUE SÍ</h1>
+            <img src="https://i.ibb.co/VWjJ7skr/nuestra-foto-jpg.jpg" class="nuestra-foto">
+            <p style="font-size: 10px;">❤️ TE AMO MI BBZUKI ❤️</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+    <script>
+        var lvl = 1;
+        var insMsg = ["¿ESTÁS SEGURA?", "¡GAME OVER!", "INTENTA OTRA VEZ", "INSERT COIN...", "DI QUE SI", "YAPO...", "QUE PESADA ERES :(", "ME CAES MAL >:("];
+        var insIdx = 0;
+
+        var niveles = [
+            { q: "ME AMAI?????? :(", opts: [{t:"A) MUCHO", c:false, m:"TAN POQUITO :("}, {t:"B) DEMASIAUUU", c:true, m:"TE AMO DEMASIAU MI BBZUKI<3<3<3"}, {t:"C) HARTO", c:false, m:"UN POCO MÁS :("}] },
+            { q: "SI TENGO UN MAL DÍA... ¿QUÉ MEJORA MI ÁNIMO?", opts: [{t:"A) CHOCOLATE", c:false, m:"ERROR..."}, {t:"B) COMIDA", c:false, m:"CERCANO, PERO NOP"}, {t:"C) UN ABRAZO TUYO", c:true, m:"GRACIAS POR ESTAR CUANDO ME SIENTO CHIKITA:( <3"}] },
+            { q: "SI ESTE JUEGO FUERA INFINITO ¿SEGUIRÍAS JUGANDO?", opts: [{t:"A) SÍ", c:true, m:"YEEEEEEEI:3"}, {t:"B) NO", c:false, m:"GAME OVER PARA MI CORAZÓN"}] },
+            { q: "¿QUIERES SER MI SAN VALENTÍN(A) :P?", img: "https://i.ibb.co/N8zPK2k/pregunta-final-jpg.jpg", opts: [{t:"SÍ", c:true}, {t:"NO", c:false}] }
+        ];
+
+        function iniciar() {
+            document.getElementById('p-inicio').classList.add('hidden');
+            document.getElementById('p-juego').classList.remove('hidden');
+            
+            // Forzamos la carga de los audios para que no haya retraso
+            document.getElementById('audio-error').load();
+            document.getElementById('audio-victoria').load();
+
+            var music = document.getElementById('musica');
+            music.play().catch(function(e){ console.log("Esperando clic"); });
+
+            setInterval(function(){ 
+                var emojis = ['❤️', '🐭', '🏎️'];
+                var f = document.createElement('div');
+                f.className = 'floating';
+                f.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                f.style.left = Math.random() * 90 + 'vw';
+                f.style.fontSize = "25px";
+                document.body.appendChild(f);
+                setTimeout(function(){ f.remove(); }, 4000);
+            }, 600);
+
+            cargarLvl();
+        }
+
+        function cargarLvl() {
+            var d = niveles[lvl - 1];
+            document.getElementById('lvl-txt').innerText = "NIVEL " + lvl;
+            document.getElementById('q-txt').innerText = d.q;
+            document.getElementById('msg').innerText = "";
+            
+            var im = document.getElementById('q-img');
+            if(d.img) { im.src = d.img; im.classList.remove('hidden'); }
+            else { im.classList.add('hidden'); }
+
+            var div = document.getElementById('opciones');
+            div.innerHTML = "";
+            
+            d.opts.forEach(function(o) {
+                var b = document.createElement('button');
+                b.className = "btn";
+                b.innerText = o.t;
+                b.onclick = function() {
+                    if (o.c) {
+                        if (lvl === 4) { finalizar(); } 
+                        else {
+                            document.getElementById('msg').innerText = o.m;
+                            setTimeout(function(){ lvl++; cargarLvl(); }, 1800);
+                        }
+                    } else {
+                        // REPRODUCIR AUDIO ERROR
+                        var sError = document.getElementById('audio-error');
+                        sError.pause();
+                        sError.currentTime = 0;
+                        sError.play().catch(e => {
+                            console.log("Error de audio detectado");
+                        });
+                        
+                        if (lvl === 4) {
+                            document.getElementById('msg').innerText = insMsg[insIdx];
+                            insIdx = (insIdx + 1) % insMsg.length;
+                        } else {
+                            document.getElementById('msg').innerText = o.m || "¡GAME OVER!";
+                        }
+                    }
+                };
+                div.appendChild(b);
+            });
+        }
+
+        function finalizar() {
+            document.getElementById('musica').pause();
+            document.getElementById('audio-victoria').play().catch(e=>{});
+            document.getElementById('p-juego').classList.add('hidden');
+            document.getElementById('p-final').classList.remove('hidden');
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        }
+    </script>
+</body>
+</html>
